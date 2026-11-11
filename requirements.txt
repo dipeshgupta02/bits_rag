@@ -1,2 +1,7 @@
-   fastembed
-   numpy
+fastembed
+numpy
+pymupdf
+psycopg[binary]
+python-dotenv
+httpx
+openai

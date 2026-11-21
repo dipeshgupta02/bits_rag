@@ -31,12 +31,20 @@ def build_chunks():
         chunk["chunk_id"] = i
     return all_chunks
 
+USE_HEADER = True   # False = embed raw text (baseline), True = add a "name tag"
+
+
+def text_for_embedding(chunk):
+    """What we actually embed. The stored text stays unchanged."""
+    if USE_HEADER:
+        return f"{chunk['course']} {chunk['doc_type']} ({chunk['semester']}): {chunk['text']}"
+    return chunk["text"]
 
 if __name__ == "__main__":
     chunks = build_chunks()
     print(f"1/3  Made {len(chunks)} chunks from the PDFs")
 
-    vectors = embed_texts([c["text"] for c in chunks])
+    vectors = embed_texts([text_for_embedding(c) for c in chunks])
     print(f"2/3  Embedded {len(vectors)} chunks ({len(vectors[0])} numbers each)")
 
     rows = [

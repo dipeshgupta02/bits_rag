@@ -7,7 +7,7 @@ from db import get_connection
 from embedder import embed_one, to_pgvector
 
 SEARCH_SQL = """
-SELECT id, course, file, page_start, page_end, text,
+SELECT id, course, doc_type, semester, file, page_start, page_end, text,
        1 - (embedding <=> %(q)s::vector) AS similarity
 FROM chunks
 WHERE (%(course)s::text IS NULL OR course = %(course)s)

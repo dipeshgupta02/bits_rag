@@ -12,7 +12,11 @@ CREATE TABLE chunks (
     page_start  INTEGER NOT NULL,
     page_end    INTEGER NOT NULL,
     text        TEXT    NOT NULL,
-    embedding   vector({EMBEDDING_DIM}) NOT NULL
+    embedding   vector({EMBEDDING_DIM}) NOT NULL,
+    -- Keyword index: Postgres keeps this up to date automatically from the columns above
+    text_search tsvector GENERATED ALWAYS AS (
+        to_tsvector('english', course || ' ' || doc_type || ' ' || text)
+    ) STORED
 );
 """
 

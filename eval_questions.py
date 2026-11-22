@@ -33,4 +33,12 @@ QUESTIONS = [
      "file": "CSF213_slides.pdf", "page": 6, "answer": "(slides p.6-7)"},
     {"question": "What is an unbounded wildcard in Java generics?",
      "file": "CSF213_slides.pdf", "page": 56, "answer": "(slides p.56-59)"},
+
+    # --- added Day 7: course names instead of codes, and exact-term questions ---
+    {"question": "What is the mid-sem weightage in OOP?",
+     "file": "CSF213_handout.pdf", "page": 2, "answer": "25%"},
+    {"question": "When is the OS comprehensive exam?",
+     "file": "CSF372_handout.pdf", "page": 3, "answer": "Dec 4, 10 AM-1 PM"},
+    {"question": "What is the weightage of the Kernel Assignment in CS F372?",
+     "file": "CSF372_handout.pdf", "page": 3, "answer": "20% (10% each, best 2 out of 3)"},
 ]

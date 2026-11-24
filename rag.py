@@ -1,12 +1,14 @@
+import functools
 import re
 import sys
 
 from db import get_connection
 from llm import ask_llm
-from search import get_known_courses, search
+from search import COURSE_ALIASES, COURSE_PATTERN, detect_course, get_known_courses, search
 
 MAX_QUESTION_CHARS = 500
 REFUSAL = "I couldn't find this in the course documents."
+NO_CITATION_NOTE = "(Note: this answer has no source citation, so please double-check it in the course handout.)"
 
 SYSTEM_PROMPT = f"""You are a study assistant for BITS Pilani Goa students.
 You answer questions about course handouts and lecture slides.
@@ -25,6 +27,12 @@ Rules:
 
 # Matches citations like [CSF213_handout.pdf, p.2] or [CSF213_slides.pdf,p.5-8]
 CITATION_PATTERN = re.compile(r"\[[^\]]*\.pdf,\s*p\.\s*\d+")
+
+# Questions that lean on the previous one: "and the compre?", "when is it?", "what about OS?"
+FOLLOW_UP_PATTERN = re.compile(
+    r"^(and|also|then|what about|how about)\b|\b(it|its|that|this|they|them|their)\b",
+    re.IGNORECASE,
+)
 
 
 def has_citation(reply):
@@ -56,29 +64,64 @@ def build_user_message(question, chunks):
     return "\n".join(parts)
 
 
-def answer(question, model=None):
-    """Full RAG with guardrails. Returns (reply, chunks used)."""
+@functools.cache          # ask the database once, then remember the answer
+def known_courses():
+    with get_connection() as conn:
+        return sorted(get_known_courses(conn))
+
+
+def remove_course_mentions(text):
+    """'mid-sem weightage in CS F213?' -> 'mid-sem weightage in ?' (codes and names removed)."""
+    text = COURSE_PATTERN.sub("", text)
+    for alias in COURSE_ALIASES:
+        text = re.sub(rf"\b{re.escape(alias)}\b", "", text, flags=re.IGNORECASE)
+    return text
+
+
+def rewrite_follow_up(question, previous_question=None):
+    """'and the compre?' -> 'and the compre? (follow-up to: What is the mid-sem in CS F213?)'"""
+    if not previous_question or not FOLLOW_UP_PATTERN.search(question):
+        return question                      # a fresh question: use it as it is
+    if detect_course(question, known_courses()):
+        # "What about OS?" names its own course: keep the old topic, drop the old course
+        previous_question = remove_course_mentions(previous_question)
+    return f"{question} (follow-up to: {previous_question})"
+
+
+def retrieve(question, previous_question=None):
+    """Guardrails 1-2 + search. Returns (early_reply or None, chunks, question actually used)."""
     # Guardrail 1: check the input before doing any work
     question = question.strip()
     if not question:
-        return "Please type a question.", []
+        return "Please type a question.", [], question
     if len(question) > MAX_QUESTION_CHARS:
-        return f"Please keep your question under {MAX_QUESTION_CHARS} characters.", []
+        return f"Please keep your question under {MAX_QUESTION_CHARS} characters.", [], question
 
-    # Guardrail 2: only search inside the course that was asked about (Day 5)
+    question = rewrite_follow_up(question, previous_question)
+
+    # Guardrail 2: only search inside the course that was asked about
     chunks = search(question, k=5)
     if not chunks:
-        with get_connection() as conn:
-            courses = ", ".join(sorted(get_known_courses(conn)))
-        return f"I don't have documents for that course. I can answer questions about: {courses}.", []
+        courses = ", ".join(known_courses())
+        return f"I don't have documents for that course. I can answer questions about: {courses}.", [], question
+    return None, chunks, question
 
+
+def check_output(reply):
+    """Guardrail 4: a real answer must contain a citation."""
+    if not reply.startswith("[LLM error") and not is_refusal(reply) and not has_citation(reply):
+        return f"{reply}\n\n{NO_CITATION_NOTE}"
+    return reply
+
+
+def answer(question, model=None, previous_question=None):
+    """Full RAG with guardrails, no streaming. Returns (reply, chunks used)."""
+    early_reply, chunks, question = retrieve(question, previous_question)
+    if early_reply:
+        return early_reply, []
     # Guardrail 3: strict rules in the system prompt
     reply = ask_llm(SYSTEM_PROMPT, build_user_message(question, chunks), model=model)
-
-    # Guardrail 4: check the output. A real answer must have a citation
-    if not reply.startswith("[LLM error") and not is_refusal(reply) and not has_citation(reply):
-        reply += "\n\n(Note: this answer has no source citation, so please double-check it in the course handout.)"
-    return reply, chunks
+    return check_output(reply), chunks
 
 
 if __name__ == "__main__":

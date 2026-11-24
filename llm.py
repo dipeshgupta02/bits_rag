@@ -16,23 +16,30 @@ DEFAULT_MODEL = os.environ.get("LLM_MODEL")
 FALLBACK_MODELS = [m.strip() for m in os.environ.get("LLM_FALLBACK_MODELS", "").split(",") if m.strip()]
 
 
+class LLMUnavailableError(Exception):
+    """Every model failed before sending any text."""
+
+
+def models_to_try(model=None):
+    """A named model -> only that one. Otherwise the default, then the backups."""
+    return [model] if model else [DEFAULT_MODEL] + FALLBACK_MODELS
+
+
+def build_messages(system_prompt, user_message):
+    return [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_message},
+    ]
+
+
 def ask_llm(system_prompt, user_message, model=None):
-    """Send one question to the LLM and return its reply as text.
-
-    If a specific model is given, only that model is tried (used when comparing models).
-    Otherwise: the default model first, then each fallback model.
-    """
-    models_to_try = [model] if model else [DEFAULT_MODEL] + FALLBACK_MODELS
+    """Send one question to the LLM and return its whole reply as text."""
     last_error = None
-
-    for current_model in models_to_try:
+    for current_model in models_to_try(model):
         try:
             response = client.chat.completions.create(
                 model=current_model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_message},
-                ],
+                messages=build_messages(system_prompt, user_message),
                 temperature=0,      # 0 = same question, (almost) same answer: no creativity
                 max_tokens=500,     # keep answers short (and cheap)
             )
@@ -40,5 +47,32 @@ def ask_llm(system_prompt, user_message, model=None):
         except APIError as error:
             print(f"  (model {current_model} failed: {error} -> trying next)")
             last_error = error
-
     return f"[LLM error: all models failed. Last error: {last_error}]"
+
+
+def stream_llm(system_prompt, user_message, model=None):
+    """Like ask_llm, but hands back the reply piece by piece, as it is being written."""
+    last_error = None
+    for current_model in models_to_try(model):
+        started = False
+        try:
+            stream = client.chat.completions.create(
+                model=current_model,
+                messages=build_messages(system_prompt, user_message),
+                temperature=0,
+                max_tokens=500,
+                stream=True,        # send text as soon as it is generated
+            )
+            for event in stream:
+                if event.choices and event.choices[0].delta.content:
+                    started = True
+                    yield event.choices[0].delta.content
+            return                  # finished successfully
+        except APIError as error:
+            if started:
+                # Half an answer was already shown: don't start a second one from another model
+                yield "\n\n[The answer was cut off. Please try again.]"
+                return
+            print(f"  (model {current_model} failed: {error} -> trying next)")
+            last_error = error
+    raise LLMUnavailableError(str(last_error))

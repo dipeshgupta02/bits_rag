@@ -12,7 +12,7 @@ QUESTIONS = [
     {"question": "what is Make-up Policy in CS F351?",
      "file": "CSF351_handout.pdf", "page": 4, "must_include": ["permission"]},           # TODO: check page  + facts
     {"question": "I want to meet the professor of course BITS F364 so can you tell me his chamber consultation hours?",
-     "file": "BITSF364_handout.pdf", "page": 3, "must_include": ["malpractice"]},         # TODO: check page + facts
+          "file": "BITSF364_handout.pdf", "page": 3, "must_include": ["Monday"]},       
     {"question": "who is the instructor in CS F213?",
      "file": "CSF213_handout.pdf", "page": 2, "must_include": ["Goveas"]},
     {"question": "What is the Evaluation Policy in CS F213?",

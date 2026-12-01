@@ -9,7 +9,7 @@ st.set_page_config(page_title="BITS Goa Course Q&A", page_icon="📚")
 EXAMPLE_QUESTIONS = [
     "What is the mid-sem weightage in CS F213?",
     "When is the OS comprehensive exam?",
-    "Explain method overriding and inheritance in Java",
+    "What is an unbounded wildcard in Java generics?",
     "What happens if a student is caught cheating in OOP?",
 ]
 BUSY_MESSAGE = "The AI service is busy right now. Please try again in a minute."

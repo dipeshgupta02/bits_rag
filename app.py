@@ -68,7 +68,7 @@ CSS = """
 [data-testid="stColumn"] [data-testid="stButton"] button:hover {
   border-color: var(--amber); color: #fff; transform: translateY(-1px);
   box-shadow: 0 0 0 1px rgba(242,169,0,0.6) inset, 0 10px 28px rgba(242,169,0,0.14); }
-[data-testid="stColumn"] [data-testid="stButton"] button p { white-space: normal; text-align: left; line-height: 1.35; }
+[data-testid="stColumn"] [data-testid="stButton"] button p { white-space: normal; text-align: center; line-height: 1.35; }
 
 /* ----- pills / badges ----- */
 .pill { display: inline-block; padding: 2px 10px; margin: 2px 4px 2px 0; border-radius: 999px;

@@ -5,4 +5,4 @@ psycopg[binary]
 python-dotenv
 httpx
 openai
-streamlit
+streamlit==1.67.0

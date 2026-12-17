@@ -4,7 +4,7 @@ MODEL_NAME = "BAAI/bge-small-en-v1.5"
 EMBEDDING_DIM = 384
 
 # Load the model once, when this file is imported
-model = TextEmbedding(MODEL_NAME)
+model = TextEmbedding(MODEL_NAME, cache_dir="models_cache")   # permanent folder, not Windows Temp
 
 
 def embed_texts(texts):

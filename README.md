@@ -66,6 +66,7 @@ flowchart LR
 | Contextual chunk header | Puts course/type/semester "inside" the vector | Slightly diluted embedding for very short chunks |
 | Vector search, not hybrid | Hybrid (keyword + vector with Reciprocal Rank Fusion, k=60) gave **no top-1 gain** on either test set | Kept the simpler system; hybrid remains as an option |
 | Free LLMs via OpenRouter + fallback | Zero cost, swappable models | Rate limits and occasional latency → "Service busy" state in the UI |
+| Own per-model deadline (helper thread) | Free models can hang while OpenRouter keeps the connection alive, so normal timeouts never fire; a 15 s first-word deadline lets the fallback chain kick in | A skipped request finishes in the background |
 | Fixed reply for unknown courses | No LLM call → no chance to hallucinate, instant | User must use a supported course |
 | Streamlit UI, logic in plain modules | Fast to build and deploy; `app.py` only draws | Custom CSS depends on Streamlit internals → Streamlit version pinned |
 

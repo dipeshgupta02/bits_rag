@@ -198,6 +198,9 @@ def render_assistant(message):
                 "The answer is not in the course documents, so the assistant does not guess.")
     elif kind == "guardrail":
         callout("guard", "🛡️ Guardrail", message["content"])
+    elif kind == "stopped":
+        callout("warn", "⏹ Not answered",
+                "A new question was asked before this one finished, so it was skipped. Ask it again.")
     else:
         callout("error", "⚠️ Service busy", BUSY_MESSAGE)
 
@@ -276,6 +279,9 @@ for message in st.session_state.messages:
             st.markdown(message["content"])
 
 if question:
+    # If the last question never got an answer (a new one was asked while it was running), say so
+    if st.session_state.messages and st.session_state.messages[-1]["role"] == "user":
+        st.session_state.messages.append({"role": "assistant", "kind": "stopped", "content": ""})
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user", avatar=USER_AVATAR):
         st.markdown(question)

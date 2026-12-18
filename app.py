@@ -313,7 +313,8 @@ if question:
                                    no_citation=check_output(reply) != reply,      # guardrail 4
                                    sources=[to_source(c) for c in chunks])
                 message["timing"] = f"search {search_seconds:.1f}s · answer {answer_seconds:.1f}s"
-            except LLMUnavailableError:
+            except LLMUnavailableError as error:
+                print(f"LLM unavailable: {error}", flush=True)   # shows the real reason in the server logs
                 message.update(kind="error", content="")
 
     st.session_state.last_question = used_question
